@@ -60,7 +60,7 @@ const view = {
 };
 let roster = null;
 let preMove = null; // {unitId, x, y} for undo
-let forecastArmed = false;
+view.forecastArmed = false;
 const frozen = params.has('shot');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, frozen ? 0 : ms));
@@ -117,7 +117,7 @@ function selectUnit(unit, { quiet = false } = {}) {
   view.selectedId = unit?.id ?? null;
   view.inspectId = unit?.id ?? null;
   view.forecast = null;
-  forecastArmed = false;
+  view.forecastArmed = false;
   view.skillMode = false;
   if (unit && !quiet) sfx.select();
   refreshTargeting();
@@ -147,7 +147,7 @@ function armForecast(target) {
     attacker: unit, defender: target, skill: view.skillMode,
     fc: forecast(view.battle, unit, target, { skill: view.skillMode }),
   };
-  forecastArmed = true;
+  view.forecastArmed = true;
   sfx.ui();
 }
 
@@ -161,7 +161,7 @@ async function animateMove(unit, path) {
   const total = perTile * (points.length - 1);
   await new Promise((resolve) => {
     const step = (now) => {
-      const t = frozen ? 1 : Math.min(1, (now - start) / total);
+      const t = frozen ? 1 : Math.max(0, Math.min(1, (now - start) / total));
       const seg = Math.min(points.length - 2, Math.floor(t * (points.length - 1)));
       const local = t * (points.length - 1) - seg;
       const a = points[seg], b = points[seg + 1];
@@ -201,7 +201,7 @@ async function animateEvents(events, snapshot) {
         const start = performance.now();
         await new Promise((resolve) => {
           const step = (now) => {
-            const t = frozen ? 1 : Math.min(1, (now - start) / 300);
+            const t = frozen ? 1 : Math.max(0, Math.min(1, (now - start) / 300));
             const px = from.px + (to.px - from.px) * t;
             const py = from.py - 24 + (to.py - 24 - (from.py - 24)) * t - Math.sin(t * Math.PI) * 46;
             view.projectiles = [{ px, py, kind, angle: Math.atan2(to.py - from.py, to.px - from.px) }];
@@ -269,7 +269,7 @@ function snapshotUnits() {
 async function performAttack(attacker, defender, useSkill) {
   view.busy = true;
   view.forecast = null;
-  forecastArmed = false;
+  view.forecastArmed = false;
   const before = snapshotUnits();
   const events = resolveAttack(view.battle, attacker, defender, { skill: useSkill, rng });
   const after = snapshotUnits();
@@ -372,7 +372,7 @@ async function moveSelectedTo(node) {
   unit.moved = true;
   unit.movedDist = node.path.length - 1;
   view.forecast = null;
-  forecastArmed = false;
+  view.forecastArmed = false;
   await animateMove(unit, node.path);
   view.busy = false;
   refreshTargeting();
@@ -400,7 +400,7 @@ async function useSkillButton() {
   }
   view.skillMode = !view.skillMode;
   view.forecast = null;
-  forecastArmed = false;
+  view.forecastArmed = false;
   sfx.ui();
   refreshTargeting();
   view.message = view.skillMode
@@ -517,7 +517,7 @@ async function pressButton(id) {
         unit.movedDist = 0;
         preMove = null;
         view.forecast = null;
-        forecastArmed = false;
+        view.forecastArmed = false;
         sfx.ui();
         refreshTargeting();
         view.message = `${unit.name} steps back. Choose again.`;
@@ -544,7 +544,7 @@ async function pressButton(id) {
       view.message = view.threatOn ? 'Red tiles: where the Court can strike next phase.' : 'Threat range hidden.';
       break;
     case 'confirm':
-      if (view.forecast && forecastArmed && !view.busy) {
+      if (view.forecast && view.forecastArmed && !view.busy) {
         const { attacker, defender, skill } = view.forecast;
         await performAttack(attacker, defender, skill);
       }
@@ -559,7 +559,7 @@ async function clickTile(tile) {
   const unit = selected();
   const clicked = unitAt(view.battle, tile.x, tile.y);
   // confirm armed forecast by clicking the target again
-  if (view.forecast && forecastArmed && clicked && clicked.id === view.forecast.defender.id) {
+  if (view.forecast && view.forecastArmed && clicked && clicked.id === view.forecast.defender.id) {
     const { attacker, defender, skill } = view.forecast;
     await performAttack(attacker, defender, skill);
     return;
@@ -569,7 +569,7 @@ async function clickTile(tile) {
   if (clicked) {
     view.inspectId = clicked.id;
     view.forecast = null;
-    forecastArmed = false;
+    view.forecastArmed = false;
     sfx.ui();
     view.message = clicked.side === 'enemy'
       ? `${clicked.name} (${clicked.title}) — HP ${clicked.hp}/${clicked.maxHp}, range ${clicked.range.join('–')}.`
@@ -581,7 +581,7 @@ async function clickTile(tile) {
     return;
   }
   view.forecast = null;
-  forecastArmed = false;
+  view.forecastArmed = false;
 }
 
 canvas.addEventListener('pointermove', (event) => {
@@ -598,7 +598,7 @@ canvas.addEventListener('pointermove', (event) => {
     }
     const hovered = unitAt(view.battle, tile.x, tile.y);
     const terr = terrainAt(view.battle, tile.x, tile.y);
-    if (!forecastArmed) {
+    if (!view.forecastArmed) {
       const selUnit = selected();
       if (hovered && selUnit && view.targetIds.has(hovered.id)) {
         view.forecast = {
@@ -648,7 +648,7 @@ canvas.addEventListener('contextmenu', (event) => {
 
 function cancelOrUndo() {
   if (view.helpOn) { view.helpOn = false; return; }
-  if (view.forecast) { view.forecast = null; forecastArmed = false; return; }
+  if (view.forecast) { view.forecast = null; view.forecastArmed = false; return; }
   if (view.skillMode) { view.skillMode = false; refreshTargeting(); return; }
   const unit = selected();
   if (unit && preMove && preMove.unitId === unit.id && !unit.acted) { pressButton('undo'); return; }
@@ -681,7 +681,7 @@ window.addEventListener('keydown', async (event) => {
     case 'w': await pressButton('wait'); break;
     case 'enter': case ' ':
       event.preventDefault();
-      if (view.forecast && forecastArmed) await pressButton('confirm');
+      if (view.forecast && view.forecastArmed) await pressButton('confirm');
       else if (view.hover) await clickTile(view.hover);
       break;
     case 'tab': {

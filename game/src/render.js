@@ -588,7 +588,7 @@ function drawUnit(ctx, unit, view) {
   ctx.ellipse(px, py + t / 2 - 9, unit.fly ? 13 : 17, 5.5, 0, 0, 7);
   ctx.fill();
   // side ring
-  const selected = view.selectedId === unit.id;
+  const selected = view.selectedId === unit.id || view.actingId === unit.id;
   const targetable = view.targetIds.has(unit.id);
   ctx.save();
   ctx.strokeStyle = unit.side === 'player' ? 'rgba(64,224,208,0.95)' : 'rgba(255,92,72,0.95)';
@@ -674,9 +674,10 @@ export function getButtons(view) {
     buttons.push({ id: 'seize', label: '🔥 SEIZE THE SHRINE', x: px + 14, y: 420, w: 484, h: 44, enabled: !view.busy, big: true });
   } else {
     buttons.push({ id: 'threat', label: view.threatOn ? '👁 Threat range: ON [T]' : '👁 Threat range [T]', x: px + 14, y: 420, w: 236, h: 44, enabled: true, active: view.threatOn });
-    buttons.push({ id: 'confirm', label: view.forecast ? '⚔ Strike!  [Enter]' : '⚔ Strike!', x: px + 262, y: 420, w: 236, h: 44, enabled: !!view.forecast && !view.busy, big: !!view.forecast });
+    buttons.push({ id: 'confirm', label: view.forecast ? '⚔ Strike!  [Enter]' : '⚔ Strike!', x: px + 262, y: 420, w: 236, h: 44, enabled: !!view.forecast && view.forecastArmed && !view.busy, big: !!view.forecast && view.forecastArmed });
   }
-  buttons.push({ id: 'endturn', label: view.battle.phase === 'player' ? 'End Turn  ⏭  [E]' : 'Enemy phase…', x: px + 14, y: 472, w: 484, h: 48, enabled: view.battle.phase === 'player' && !view.busy, big: true });
+  const allActed = view.battle.units.filter((u) => u.alive && u.side === 'player').every((u) => u.acted);
+  buttons.push({ id: 'endturn', label: view.battle.phase === 'player' ? (allActed ? '⏭  All heroes acted — End Turn  [E]' : 'End Turn  ⏭  [E]') : 'Enemy phase…', x: px + 14, y: 472, w: 484, h: 48, enabled: view.battle.phase === 'player' && !view.busy, big: true });
   buttons.push({ id: 'help', label: '?', x: 1196, y: 18, w: 34, h: 34, enabled: true });
   buttons.push({ id: 'mute', label: view.muted ? '🔇' : '🔊', x: 1154, y: 18, w: 34, h: 34, enabled: true });
   return buttons;
@@ -1025,10 +1026,10 @@ function drawPanel(ctx, view) {
   }
 
   // battle log
-  const ly = PANEL.y + 438;
+  const ly = PANEL.y + 434;
   text(ctx, 'Battle log', px + 14, ly, { size: 13, color: MUTED, bold: true });
   view.log.slice(-4).forEach((line, i) => {
-    text(ctx, line, px + 14, ly + 20 + i * 18, { size: 13, color: i === view.log.slice(-4).length - 1 ? INK : MUTED });
+    text(ctx, line, px + 14, ly + 19 + i * 17, { size: 13, color: i === view.log.slice(-4).length - 1 ? INK : MUTED });
   });
 }
 
