@@ -598,6 +598,17 @@ canvas.addEventListener('pointermove', (event) => {
     }
     const hovered = unitAt(view.battle, tile.x, tile.y);
     const terr = terrainAt(view.battle, tile.x, tile.y);
+    if (!forecastArmed) {
+      const selUnit = selected();
+      if (hovered && selUnit && view.targetIds.has(hovered.id)) {
+        view.forecast = {
+          attacker: selUnit, defender: hovered, skill: view.skillMode,
+          fc: forecast(view.battle, selUnit, hovered, { skill: view.skillMode }),
+        };
+      } else if (view.forecast) {
+        view.forecast = null;
+      }
+    }
     if (hovered && !view.forecast) {
       view.inspectId = hovered.id;
     }
@@ -716,7 +727,9 @@ function stageShot(name) {
     refreshThreat();
     logLine('Malachar raises his crown of cinders…');
     logLine('Kaia circles above the cinderflow.');
-    selectUnit(view.battle.units.find((u) => u.name === 'Kaia'), { quiet: true });
+    const sella = view.battle.units.find((u) => u.name === 'Sella');
+    sella.acted = true;
+    selectUnit(sella, { quiet: true });
     view.hover = { x: 5, y: 1 };
     view.message = 'Defeat Malachar, the Cinder Tyrant. Red tiles are his court\'s reach.';
     return;
@@ -756,10 +769,13 @@ function stageShot(name) {
     wraith.x = 8; wraith.y = 1; wraith.hp = 15;
     logLine('Ivo unleashes Ember Nova on Raider.');
     logLine('Raider is Burning!');
-    selectUnit(view.battle.units.find((u) => u.name === 'Kaia'), { quiet: true });
+    const kaia = view.battle.units.find((u) => u.name === 'Kaia');
+    kaia.acted = true;
+    view.battle.units.find((u) => u.name === 'Ivo').acted = true;
+    selectUnit(kaia, { quiet: true });
     // frozen mid-blast: particles, floaters and a magic bolt in flight
     const c = tileCenter(6, 3);
-    burst(c.px, c.py - 24, ['#ff9a4c', '#ffd34d', '#c94f38', '#fff3c4'], 42, 190);
+    burst(c.px, c.py - 24, ['#ff9a4c', '#ffd34d', '#c94f38', '#fff3c4'], 60, 210);
     view.particles.forEach((p) => { p.px += p.vx * 0.22; p.py += p.vy * 0.22; p.life = p.maxLife * 0.8; });
     floater(c.px, c.py - 64, '-14', '#ffffff', 30);
     floater(tileCenter(6, 4).px, tileCenter(6, 4).py - 60, '-7', '#ffd9a0', 24);
@@ -772,7 +788,7 @@ function stageShot(name) {
   }
   // cover: mid-battle at the ford, Bram selected with move + strike options
   view.battle.round = 3;
-  place('Bram', 4, 3, 26, 2); place('Sella', 3, 5, 21, 2); place('Ivo', 2, 4, 22, 3);
+  place('Bram', 5, 3, 26, 2); place('Sella', 3, 5, 21, 2); place('Ivo', 2, 4, 22, 3);
   place('Kaia', 4, 1, 24, 1); place('Noor', 2, 6, 24, 2);
   const raiders = view.battle.units.filter((u) => u.cls === 'raider');
   raiders[0].x = 6; raiders[0].y = 3; raiders[0].hp = 20;
@@ -787,10 +803,11 @@ function stageShot(name) {
   hexer.x = 9; hexer.y = 6;
   logLine('Kaia dives on the Wraith — 9 damage!');
   logLine('The Court holds the far bank. Your move.');
-  selectUnit(view.battle.units.find((u) => u.name === 'Bram'), { quiet: true });
-  view.hover = { x: 5, y: 3 };
-  view.pathPreview = [[4, 3], [5, 3]];
-  view.message = 'Bram: blue tiles move, red tiles strike. The bridge is the prize.';
+  const bram = view.battle.units.find((u) => u.name === 'Bram');
+  selectUnit(bram, { quiet: true });
+  armForecast(raiders[0]);
+  view.hover = { x: 6, y: 3 };
+  view.message = 'Bram holds the bridge: red tiles strike, forecast before you commit.';
 }
 
 // ---------- main loop ----------
@@ -799,16 +816,16 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (!frozen) view.time += dt;
-  for (const p of view.particles) {
+  for (const p of frozen ? [] : view.particles) {
     p.px += p.vx * dt;
     p.py += p.vy * dt;
     p.vy += 260 * dt;
     p.life -= dt;
   }
-  view.particles = view.particles.filter((p) => p.life > 0);
-  for (const f of view.floaters) { f.py -= 34 * dt; f.life -= dt; }
-  view.floaters = view.floaters.filter((f) => f.life > 0);
-  if (view.banner && view.time > view.banner.until) {
+  if (!frozen) view.particles = view.particles.filter((p) => p.life > 0);
+  for (const f of frozen ? [] : view.floaters) { f.py -= 34 * dt; f.life -= dt; }
+  if (!frozen) view.floaters = view.floaters.filter((f) => f.life > 0);
+  if (!frozen && view.banner && view.time > view.banner.until) {
     view.banner.alpha -= dt * 2.2;
     if (view.banner.alpha <= 0) view.banner = null;
   }

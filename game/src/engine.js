@@ -50,14 +50,14 @@ export const CLASSES = {
 };
 
 export const SKILLS = {
-  shieldwall: { name: 'Shieldwall', cost: 2, kind: 'self', desc: 'Bram and adjacent allies gain Guard (+4 DEF) until next turn.' },
-  pierce: { name: 'Piercing Shot', cost: 2, kind: 'target', bonus: 4, desc: '+4 damage, ignores terrain defence, no counterattack.' },
-  nova: { name: 'Ember Nova', cost: 2, kind: 'aoe', bonus: 2, desc: '+2 damage to the target, half to enemies beside it, sets them Burning.' },
-  dive: { name: 'Banner Dive', cost: 2, kind: 'target', desc: '+2 damage per tile flown this turn (max +8), no counterattack.' },
+  shieldwall: { name: 'Shieldwall', cost: 2, kind: 'self', desc: 'Bram + adjacent allies gain Guard (+4 DEF).' },
+  pierce: { name: 'Piercing Shot', cost: 2, kind: 'target', bonus: 4, desc: '+4 dmg, ignores terrain DEF, no counter.' },
+  nova: { name: 'Ember Nova', cost: 2, kind: 'aoe', bonus: 2, desc: '+2 dmg, splash to neighbours, Burning.' },
+  dive: { name: 'Banner Dive', cost: 2, kind: 'target', desc: '+2 dmg per tile flown (max +8), no counter.' },
   mend: { name: 'Radiant Mend', cost: 2, kind: 'heal', desc: 'Restore 16 HP to an ally and cleanse Burning.' },
   cleave: { name: 'Rending Cleave', cost: 2, kind: 'target', bonus: 4, desc: '+4 damage.' },
   hexnova: { name: 'Hex Nova', cost: 2, kind: 'aoe', bonus: 2, desc: '+2 damage, splash to neighbours, sets them Burning.' },
-  gravedive: { name: 'Grave Dive', cost: 2, kind: 'target', desc: '+2 damage per tile flown this turn (max +8).' },
+  gravedive: { name: 'Grave Dive', cost: 2, kind: 'target', desc: '+2 dmg per tile flown (max +8).' },
   slam: { name: 'Keepbreaker Slam', cost: 2, kind: 'target', bonus: 5, desc: '+5 damage and breaks Guard.' },
   cindernova: { name: 'Cinder Nova', cost: 2, kind: 'aoe', bonus: 3, desc: '+3 damage, heavy splash, sets targets Burning.' },
 };

@@ -367,11 +367,11 @@ function drawUnitFigure(ctx, unit, cx, cy, scale, time, opts = {}) {
     ctx.save();
     ctx.translate(-4, -22);
     ctx.rotate(-0.5 + flap);
-    ctx.fillStyle = player ? '#dfe9e4' : '#5a6478';
+    ctx.fillStyle = player ? '#f2f7f2' : '#7d8aa5';
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(-26, -18, -34, -6);
-    ctx.quadraticCurveTo(-24, -2, -30, 4);
+    ctx.quadraticCurveTo(-30, -22, -40, -8);
+    ctx.quadraticCurveTo(-28, -2, -35, 5);
     ctx.quadraticCurveTo(-16, 6, 0, 6);
     ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(60,70,80,0.5)';
@@ -788,7 +788,7 @@ function drawBoard(ctx, view) {
     for (const k of view.threatSet) {
       const [x, y] = k.split(',').map(Number);
       const [px, py, t] = tileRect(x, y);
-      ctx.fillStyle = 'rgba(229,83,75,0.20)';
+      ctx.fillStyle = 'rgba(229,83,75,0.16)';
       ctx.fillRect(px, py, t, t);
       ctx.fillStyle = 'rgba(229,83,75,0.5)';
       ctx.beginPath(); ctx.arc(px + t - 9, py + 9, 2.6, 0, 7); ctx.fill();
@@ -797,7 +797,7 @@ function drawBoard(ctx, view) {
   if (view.moveTiles) {
     for (const node of view.moveTiles.values()) {
       const [px, py, t] = tileRect(node.x, node.y);
-      ctx.fillStyle = 'rgba(64,160,255,0.34)';
+      ctx.fillStyle = 'rgba(64,160,255,0.30)';
       ctx.fillRect(px + 1, py + 1, t - 2, t - 2);
       ctx.strokeStyle = 'rgba(140,205,255,0.9)';
       ctx.lineWidth = 1.6;
@@ -919,7 +919,7 @@ function drawTurnOrder(ctx, view) {
     rr(ctx, cx - slotW / 2 + 2, cy - 20, slotW - 4, 40, 7);
     ctx.clip();
     if (unit.side === 'player' && unit.acted && battle.phase === 'player') ctx.globalAlpha = 0.5;
-    drawUnitFigure(ctx, unit, cx, cy + 16, 0.42, view.time, {});
+    drawUnitFigure(ctx, unit, cx, cy + 18, 0.5, view.time, {});
     ctx.restore();
     // mini hp
     const frac = Math.max(0, unit.hp / unit.maxHp);
@@ -966,7 +966,8 @@ function drawPanel(ctx, view) {
     ctx.beginPath(); ctx.arc(px + 58, PANEL.y + 58, 44, 0, 7); ctx.stroke();
 
     text(ctx, `${sel.name}`, px + 118, PANEL.y + 28, { size: 24, color: INK, bold: true, font: 'Georgia, serif' });
-    text(ctx, `${sel.title} · Lv ${sel.lvl}${sel.side === 'enemy' ? ' · Cinder Court' : ''}`, px + 118, PANEL.y + 52, { size: 14.5, color: MUTED });
+    const standing = terrainAt(battle, sel.x, sel.y);
+    text(ctx, `${sel.title} · Lv ${sel.lvl}${sel.side === 'enemy' ? ' · Cinder Court' : ''} · on ${standing.name}`, px + 118, PANEL.y + 52, { size: 14.5, color: MUTED });
     // hp / xp / energy
     const barX = px + 118, barW = pw - 140;
     ctx.fillStyle = 'rgba(10,16,13,0.85)';
@@ -980,13 +981,10 @@ function drawPanel(ctx, view) {
     if (sel.burn > 0) status += `🔥 Burning (${sel.burn})  `;
     if (sel.acted && sel.side === 'player') status += '✓ acted';
     text(ctx, `⚡ ${'●'.repeat(sel.energy)}${'○'.repeat(3 - sel.energy)}   XP ${sel.xp}/100   ${status}`, barX, PANEL.y + 96, { size: 13.5, color: '#ffd9a0' });
-    const terr = terrainAt(battle, sel.x, sel.y);
-    text(ctx, `Standing: ${terr.name}${terr.def ? ` (+${terr.def} DEF)` : ''}${terr.evade ? ` (${terr.evade}% evade)` : ''}${terr.heal ? ` (heals ${terr.heal})` : ''}`,
-      barX, PANEL.y + 118, { size: 13, color: MUTED });
     const chips = [['ATK', sel.atk], ['DEF', sel.def], ['SPD', sel.spd], ['MOVE', sel.move], ['RANGE', sel.range[0] === sel.range[1] ? sel.range[0] : `${sel.range[0]}–${sel.range[1]}`], ['WEAPON', sel.weapon]];
     chips.forEach(([label, value], i) => statChip(ctx, px + 14 + i * 81, PANEL.y + 112, label, value));
     const skill = SKILLS[sel.skill];
-    text(ctx, `✦ ${skill.name} (${skill.cost}⚡) — ${skill.desc}`, px + 14, PANEL.y + 160, { size: 13, color: '#cfe8d8' });
+    text(ctx, `✦ ${skill.name} (${skill.cost}⚡) — ${skill.desc}`, px + 14, PANEL.y + 160, { size: 12.5, color: '#cfe8d8' });
   }
 
   // forecast / intel box
@@ -1012,7 +1010,7 @@ function drawPanel(ctx, view) {
       text(ctx, `${defender.name}: ${defender.hp} → ${Math.max(0, defender.hp - fc.dmg)} HP`, px + 28, fy + 84, { size: 13.5, color: MUTED });
       text(ctx, fc.counter ? `Counter: ${fc.counter.dmg} dmg · ${fc.counter.hit}% hit` : 'No counterattack', px + 252, fy + 84, { size: 13.5, color: fc.counter ? '#ffb59a' : '#9fe8b8' });
     }
-    text(ctx, 'Click target again / Strike / Enter to confirm', px + 330, fy + 20, { size: 12, color: MUTED });
+    text(ctx, 'click again to confirm', px + pw - 28, fy + 20, { size: 12, color: MUTED, align: 'right' });
   } else if (view.hoverInfo) {
     text(ctx, view.hoverInfo.title, px + 28, fy + 20, { size: 16, color: '#ffd9a0', bold: true });
     wrapText(ctx, view.hoverInfo.body, px + 28, fy + 46, pw - 56, 20, { size: 14, color: INK });
